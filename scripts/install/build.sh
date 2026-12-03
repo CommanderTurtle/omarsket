@@ -35,8 +35,9 @@ mv -f -- "$OUT/bin/omarsket-input.new" "$OUT/bin/omarsket-input"
 install -m 644 "$ROOT/backend/worker.py" "$OUT/backend/worker.py"
 install -m 644 "$ROOT/backend/keymap.py" "$OUT/backend/keymap.py"
 uv venv --python "$(command -v python3)" --allow-existing "$OUT/backend/.venv"
-WA_PIN=485fe1f9da3439026476bf67be31bff470818473
 if [[ -n ${WA_SOURCE:-} ]]; then
+  WA_PIN=$(sed -nE 's/^wayland-automation @ git\+[^[:space:]]+@([0-9a-f]{40})[[:space:]]*$/\1/p' "$ROOT/backend/requirements.txt")
+  [[ "$WA_PIN" =~ ^[0-9a-f]{40}$ ]] || { echo 'Expected one immutable wayland-automation revision in backend/requirements.txt.' >&2; exit 1; }
   [[ "$(git -C "$WA_SOURCE" rev-parse HEAD)" == "$WA_PIN" ]] || { echo 'WA_SOURCE must match the pinned revision in backend/requirements.txt.' >&2; exit 1; }
   [[ -z "$(git -C "$WA_SOURCE" status --porcelain)" ]] || { echo 'WA_SOURCE has uncommitted changes.' >&2; exit 1; }
   uv pip install --python "$OUT/backend/.venv/bin/python" "$WA_SOURCE"

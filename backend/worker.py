@@ -28,6 +28,7 @@ ALIASES = {
     "NUMPAD_ENTER": "KP_Enter", "SPACEBAR": "space", "PRINT": "Print",
     "+": "plus", "-": "minus", "*": "asterisk", "/": "slash",
     ".": "period", ",": "comma",
+    "=+": "equal", ".>": "period", ",?": "comma", ";.": "period",
     ";:": "semicolon", "/?": "slash", "`~": "grave", "[{": "bracketleft",
     "\\|": "backslash", "]}": "bracketright", "'\"": "apostrophe",
 }

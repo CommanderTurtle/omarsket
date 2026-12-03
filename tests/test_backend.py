@@ -63,6 +63,9 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(worker.key_name("ALT_GR"), "ISO_Level3_Shift")
         self.assertEqual(worker.key_name("NUMPAD_2"), "KP_2")
         self.assertEqual(worker.key_name("F12"), "F12")
+        for label, keysym in {"=+": "equal", ".>": "period", ",?": "comma", ";.": "period"}.items():
+            with self.subTest(label=label):
+                self.assertEqual(worker.key_name(label), keysym)
         with self.assertRaises(ValueError): worker.key_name("FN")
 
     def test_close_releases_keyboard_without_opening_a_pointer(self):
@@ -151,12 +154,13 @@ class BackendTests(unittest.TestCase):
         inputs.mouse.click.assert_any_call(50, 100, "left")
 
     @patch.object(worker, "checked")
-    def test_explicit_screenshot_actions_keep_tasket_semantics(self, checked):
+    @patch.object(worker.subprocess, "run")
+    def test_explicit_screenshot_actions_keep_tasket_semantics(self, run, checked):
         checked.return_value.stdout = b"png"
         worker.system_action(dict(sysCommandType="printscreen"))
-        self.assertEqual(checked.call_args_list[0].args[0], ["grim", "-"])
-        self.assertEqual(checked.call_args_list[1].args[0], ["wl-copy", "--type", "image/png"])
-        self.assertEqual(checked.call_args_list[1].kwargs["input"], b"png")
+        checked.assert_called_once_with(["grim", "-"])
+        run.assert_called_once_with(["wl-copy", "--type", "image/png"], input=b"png", check=True,
+                                    timeout=30, stdout=worker.subprocess.DEVNULL, stderr=worker.subprocess.DEVNULL)
 
     def test_no_ocr_runtime_or_hyprland_wayland_info_requirement(self):
         source = (ROOT / "backend/worker.py").read_text(encoding="utf-8")
@@ -167,12 +171,13 @@ class BackendTests(unittest.TestCase):
         self.assertNotIn("wayland-info", [item["name"] for item in manifest["dependencies"]])
 
     @patch.object(worker.time, "sleep")
-    @patch.object(worker, "checked")
-    def test_paste_uses_omarchy_clipboard_insertion_without_an_ocr_engine(self, checked, sleep):
+    @patch.object(worker.subprocess, "run")
+    def test_paste_uses_omarchy_clipboard_insertion_without_an_ocr_engine(self, run, sleep):
         inputs = Mock()
         worker.perform(dict(type="paste", content="--copy-only\nUnicode: 🐢"), lambda: inputs)
-        checked.assert_called_once_with(["wl-copy", "--type", "text/plain;charset=utf-8"],
-                                        input="--copy-only\nUnicode: 🐢".encode())
+        run.assert_called_once_with(["wl-copy", "--type", "text/plain;charset=utf-8"],
+                                    input="--copy-only\nUnicode: 🐢".encode(), check=True, timeout=30,
+                                    stdout=worker.subprocess.DEVNULL, stderr=worker.subprocess.DEVNULL)
         inputs.keyboard.hotkey.assert_called_once_with("super", "v")
 
 
