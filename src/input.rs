@@ -245,10 +245,7 @@ fn keymap() -> Value {
             .and_then(|p| p.parent())
             .ok_or("Missing runtime")?
             .to_path_buf();
-        let python = std::env::var_os("OMARSKET_PYTHON")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| root.join("backend/.venv/bin/python"));
-        let mut command = Command::new(python);
+        let mut command = crate::backend::python_command(&root)?;
         command.arg(root.join("backend/keymap.py"));
         let value = keymap_output(
             command,

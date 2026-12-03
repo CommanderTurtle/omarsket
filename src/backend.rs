@@ -2,7 +2,7 @@ use crate::model::Result;
 use serde_json::Value;
 use std::{
     io::{BufRead, BufReader, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Child, ChildStdin, Command, Stdio},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -11,6 +11,30 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+
+pub(crate) fn python_command(root: &Path) -> Result<Command> {
+    let cache = std::env::var_os("XDG_CACHE_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
+        .ok_or("Set HOME or XDG_CACHE_HOME")?
+        .join("omarsket");
+    let python = std::env::var_os("OMARSKET_PYTHON")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            if cache.join("runner").canonicalize().ok().as_deref() == Some(root) {
+                root.join("backend/.venv/bin/python")
+            } else {
+                cache.join(".venv/bin/python")
+            }
+        });
+    if !python.is_file() {
+        return Err("Python backend missing. Rerun the plugin or runner build script (or set OMARSKET_PYTHON).".into());
+    }
+    let mut cmd = Command::new(python);
+    cmd.env("PYTHONPYCACHEPREFIX", cache.join("pycache"));
+    Ok(cmd)
+}
 
 pub struct Backend {
     child: Option<Child>,
@@ -37,13 +61,10 @@ impl Backend {
         let worker = std::env::var_os("OMARSKET_WORKER")
             .map(PathBuf::from)
             .unwrap_or_else(|| root.join("backend/worker.py"));
-        let python = std::env::var_os("OMARSKET_PYTHON")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| root.join("backend/.venv/bin/python"));
-        if !worker.is_file() || !python.is_file() {
+        if !worker.is_file() {
             return Err("Python backend is not initialized. Run bash scripts/install/build-plugin.sh in the plugin checkout (or set OMARSKET_WORKER and OMARSKET_PYTHON).".into());
         }
-        let mut command = Command::new(python);
+        let mut command = python_command(&root)?;
         command
             .arg("-u")
             .arg(worker)

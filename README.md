@@ -39,7 +39,7 @@ Initialization builds the locked Rust dependencies and installs the pinned WA fo
 from `backend/requirements.txt` with `uv` into a private Python environment.
 `uv` fetches the Git revision through its cache; no WA clone is stored in the plugin
 source tree and no separate checkout is needed. Runtime files
-live in `~/.local/share/omarsket/runtime`; build files in `~/.cache/omarsket`
+live in `~/.local/share/omarsket/runtime`; build files, the plugin's `.venv` and Python bytecode live in `~/.cache/omarsket`
 (`XDG_DATA_HOME` / `XDG_CACHE_HOME` are respected). It never installs system packages, copies
 plugins or edits shell configuration. Normal startup needs no downloads.
 For an unpublished WA checkout, set `WA_SOURCE=/absolute/path/to/Wayland-automation`.

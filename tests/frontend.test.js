@@ -44,6 +44,8 @@ test("native setup keeps generated environments outside the plugin checkout",()=
   expect(build).toContain('--target-dir "$CACHE/target"');
   expect(build).toContain('OUT="${XDG_DATA_HOME:-$HOME/.local/share}/omarsket/runtime"');
   expect(build).toContain('OUT="$CACHE/runner"');
+  expect(build).toContain('VENV="$CACHE/.venv"');
+  expect(build).toContain('PYTHONPYCACHEPREFIX="$CACHE/pycache"');
   expect(service).toContain('"/omarsket/runtime/bin/omarsket"');
   expect(service).toContain('Quickshell.env("XDG_DATA_HOME")');
   expect(build).not.toMatch(/^\s*(sudo|pacman|omarchy plugin|cp -R)\b/m);
